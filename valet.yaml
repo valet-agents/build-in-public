@@ -1,0 +1,103 @@
+name: build-in-public
+display_name: Build in Public
+description: >-
+  Every time you publish a GitHub release, the agent posts a
+  ready-to-ship LinkedIn draft and a tweet draft to Slack. You
+  read, edit, and ship in your own voice.
+category: marketing
+
+example:
+  prompt: "Draft a tweet about the v0.4.2 release."
+
+story:
+  hero: "Ship a release. Ship a post. Same hour."
+  subheadline: >-
+    The moment a GitHub release is published, the agent reads the
+    release notes and posts a LinkedIn draft and a tweet draft to
+    Slack — written in your founder voice, ready to copy, edit,
+    and ship.
+  steps:
+    - role: trigger
+      title: "You publish a GitHub release."
+      body: >-
+        GitHub fires a webhook the moment a release is published.
+        No polling, no batched delays.
+      catalog: github-webhook
+    - role: action
+      title: "It reads the release and drafts two posts."
+      body: >-
+        Pulls the release notes and merged PRs via GitHub, then
+        writes a LinkedIn post and a tweet — distinct shapes, one
+        voice.
+      catalog: github-mcp
+    - role: outcome
+      title: "Two drafts land in Slack, ready to ship."
+      body: >-
+        Both drafts land in Slack in copy-friendly code blocks.
+        @mention the bot any time to redraft or draft a post
+        about a specific PR.
+      catalog: slack
+
+connectors:
+  - catalog: github-mcp
+    description: >-
+      The GitHub MCP server, authenticated with a Personal Access
+      Token. The agent uses it to fetch release metadata, the PRs
+      and commits in a release, and repo context (description,
+      README excerpts) for richer drafts. Read-only by default —
+      the agent never writes to GitHub.
+    slot_descriptions:
+      GITHUB_PERSONAL_ACCESS_TOKEN: >-
+        Create a Personal Access Token at
+        https://github.com/settings/tokens. A fine-grained PAT
+        scoped to the specific repo(s) you ship from is preferred —
+        grant read-only access to Contents, Metadata, and Pull
+        Requests. A classic PAT with the `repo` scope also works.
+        The token is stored as a secret and never echoed in Slack.
+    ui:
+      headline: "Connect GitHub with a token."
+      blurb: >-
+        Paste a Personal Access Token. A fine-grained PAT with
+        read-only Contents, Metadata, and Pull Requests access
+        to the repo(s) you ship from is the safest setup.
+      done_note: "GitHub connected"
+
+channels:
+  - catalog: slack
+    description: >-
+      The agent gets its own Slack bot. Invite it to whichever
+      channel you want release drafts to land in (a `#marketing`
+      or `#founder-posts` channel works well), and to any channel
+      where teammates should be able to @mention it for ad-hoc
+      drafting ("draft a tweet about PR #142").
+    ui:
+      headline: "Give Build in Public a Slack bot."
+      blurb: >-
+        Pick a channel and invite the bot. From then on, every
+        published release lands as a LinkedIn + tweet draft pair
+        in that channel — copy, edit, ship.
+      done_note: "Bot ready — invite it to a channel"
+
+  - catalog: github-webhook
+    description: >-
+      Receives GitHub webhook events for releases. The agent
+      handles `release` published events — reads the release
+      notes, fetches the PRs in the release, and posts a Slack
+      message with a LinkedIn draft and a tweet draft.
+    events:
+      - release
+    slot_descriptions:
+      GITHUB_WEBHOOK_SECRET: >-
+        The shared secret you'll paste into the GitHub repo's
+        Settings → Webhooks page. The agent verifies the
+        `X-Hub-Signature-256` header (HMAC-SHA256) on every
+        incoming delivery and rejects any payload that doesn't
+        match.
+    ui:
+      headline: "Wire up the GitHub webhook."
+      blurb: >-
+        After deploy, paste the agent's webhook URL and the
+        generated secret into your GitHub repo at
+        Settings → Webhooks. Subscribe to the *Releases* event
+        only — the agent ignores everything else.
+      done_note: "Webhook connected — publish a release to test"
